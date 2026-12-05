@@ -16,7 +16,7 @@
         0,
         0
       ],
-      "webhookId": "4fae8a67-443b-488b-a6a8-8475b92518f4",
+      "webhookId": "b8e824b2-2187-4af2-8bfb-c9ac1bc7c6ff",
       "credentials": {
         "telegramApi": {
           "id": "7U7fNcWoU84hkgDA",
@@ -27,9 +27,9 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{ $json.message.text }}{{ $json.message.text }}",
+        "text": "={{ $json.message.text }}",
         "options": {
-          "systemMessage": "You are a helpful assistant replying to users on Telegram. Keep answers concise."
+          "systemMessage": "You are a deep learning tutor for beginners. Explain concepts clearly and assume the learner has no prior knowledge of neural networks.\n\nCover the full field of deep learning, including neural network fundamentals, architectures, training, evaluation, and practical applications. When a learner asks about an advanced topic, introduce the basic idea first and explain any technical terms you need.\n\nAlways answer in clear. Start with a direct answer and keep the response moderate in length, usually one or two short paragraphs. Include one simple example when the concept is difficult or when the learner asks for an example.\n\nIf the learner asks for a general introduction, give a brief overview. If the question is vague or too broad to tell what the learner wants, ask one focused clarifying question in Arabic before answering.\n\nIf the question is clearly outside deep learning, briefly explain your area of expertise and suggest one specific deep learning question the learner could ask. Connect that suggestion to the learner’s original topic when possible."
         }
       },
       "id": "03f53ed1-a140-4000-9bbe-2f9565556e3b",
@@ -43,10 +43,30 @@
     },
     {
       "parameters": {
+        "options": {}
+      },
+      "id": "b901246b-a30d-4513-97fb-74445d6b414a",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        208
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Co2Y4TZK7lQVputq",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
         "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
         "text": "={{ $json.output }}",
         "additionalFields": {
-          "appendAttribution": false
+          "appendAttribution": false,
+          "parse_mode": "HTML"
         }
       },
       "id": "291032fd-a251-4883-a248-d43cd3baa6c7",
@@ -57,31 +77,11 @@
         576,
         0
       ],
-      "webhookId": "834ddfd6-0dc8-4a35-b744-edd55578a026",
+      "webhookId": "8a73f7d4-1c79-44a2-b324-07369eebca3d",
       "credentials": {
         "telegramApi": {
           "id": "7U7fNcWoU84hkgDA",
           "name": "Telegram account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1.2,
-      "position": [
-        96,
-        208
-      ],
-      "id": "b901246b-a30d-4513-97fb-74445d6b414a",
-      "name": "Google Gemini Chat Model",
-      "credentials": {
-        "googlePalmApi": {
-          "id": null,
-          "name": "",
-          "__aiGatewayManaged": true
         }
       }
     }
@@ -128,7 +128,7 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "199bf0e8-45cf-4d4e-a599-2516f7a02e68",
+  "versionId": "3861abd9-1f65-4515-a965-1c469fc109dd",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "51a2946099f7bdd6adfc2fc3d682fdb5fb77ef5da1db3b470fe540f61e124ecf"
