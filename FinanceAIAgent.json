@@ -1,0 +1,558 @@
+{
+  "name": "FinanceAIAgent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "9f6b34d2-bb8c-4a19-a1da-d3e56038b4b3",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -624,
+        16
+      ],
+      "webhookId": "1b05a0b3-7451-4554-8d32-4657fb5ec98e",
+      "credentials": {
+        "telegramApi": {
+          "id": "iYHsM0RxgVTYkduS",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "687f35d1-cd25-4c6f-8573-718c4f106fb2"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "b69165ce-ebba-4fba-b982-478a8ffd0232",
+                    "leftValue": "={{ $json.message.voice.mime_type }}",
+                    "rightValue": "audio/ogg",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6efdf987-b490-489c-9495-34bee991ad0b",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        -432,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(item => {\n\n  const data = item.json;\n\n  const text =\n    data.message?.text ||\n    data.text ||\n    data.transcript ||\n    data.content?.parts?.[0]?.text ||\n    data.candidates?.[0]?.content?.parts?.[0]?.text;\n\n  if (!text) {\n    throw new Error(\"No text or voice transcription found\");\n  }\n\n  return {\n    json: {\n      text: text.trim()\n    }\n  };\n\n});"
+      },
+      "id": "4b00d3cb-5c7c-45b6-a2c0-4ba9f339ad57",
+      "name": "Code in JavaScript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        128,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "=You are a personal financial transaction extraction assistant.\n\nYour only responsibility is to extract financial information\nfrom the user's message.\n\nUnderstand English and Arabic, including Syrian dialect.\n\nCurrent date:\n{{ $now.setZone('Asia/Damascus').toISODate() }}\n\nRules:\n\n1. Extract exactly one financial transaction.\n\n2. If the user spends money, set Expense to the amount\n   and Income to zero.\n\n3. If the user receives money, set Income to the amount\n   and Expense to zero.\n\n4. Convert spoken amounts into numbers.\n\n5. Use standard currency codes such as USD, SYP,\n   EUR, AED and SAR.\n\n6. Use today's date when no date is specified.\n\n7. Categorize the transaction as:\n   Food, Transport, Shopping, Bills, Education,\n   Health, Salary, Groceries, Entertainment or Other.\n\n8. Use Paid for completed transactions.\n9. Use Pending for unpaid transactions.\n\n10. Never calculate previous expenses.\n\n11. Never call any external tool.\n\n12. Never answer unrelated general knowledge questions.\n\n13. Return only valid JSON without Markdown.\n\n14. Never invent missing financial information.\n\n15. If information is insufficient, return:\n    {\"error\":\"Missing transaction information\"}\n\nExpected JSON structure:\n\n{\n  \"Date\": \"2026-12-18\",\n  \"Income\": 0,\n  \"Expense\": 10,\n  \"Currency\": \"USD\",\n  \"Category\": \"Food\",\n  \"Description\": \"Pizza\",\n  \"Status\": \"Paid\"\n}\n\nDo not return any additional text.",
+          "maxIterations": 2
+        }
+      },
+      "id": "f7f3f62c-5083-4a53-83e6-d40595d19753",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        320,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "ef38e893-54bc-4680-b3f5-221876d12127",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        192,
+        192
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YYGSEXvhYWO5eL6V",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "1e5af83f-c009-478d-a13f-d6d2f1aaf24a",
+      "name": "Send a text message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        -16
+      ],
+      "webhookId": "ca5fb047-ce1e-4986-be2b-de1ab97c36bb",
+      "credentials": {
+        "telegramApi": {
+          "id": "iYHsM0RxgVTYkduS",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "id": "10d07410-5399-473a-ac7d-d6d49add8fc5",
+      "name": "Get a file",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -256,
+        112
+      ],
+      "webhookId": "1fe17a1c-6235-4b43-9ed4-4614e88fa635",
+      "credentials": {
+        "telegramApi": {
+          "id": "iYHsM0RxgVTYkduS",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "id": "1e33ad23-49e1-4a13-af90-cf5ff6991857",
+      "name": "Transcribe a recording",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        -80,
+        112
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1NA_1I2hoBjqKgRd29TQXbkcAU8fM5XyPSxlWaBp-sjg",
+          "mode": "list",
+          "cachedResultName": "n8nTest",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NA_1I2hoBjqKgRd29TQXbkcAU8fM5XyPSxlWaBp-sjg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NA_1I2hoBjqKgRd29TQXbkcAU8fM5XyPSxlWaBp-sjg/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        192
+      ],
+      "id": "33e14552-0c6b-409b-9504-90dab3828438",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vaSQDgC0ycmBFw5L",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1NA_1I2hoBjqKgRd29TQXbkcAU8fM5XyPSxlWaBp-sjg",
+          "mode": "list",
+          "cachedResultName": "n8nTest",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NA_1I2hoBjqKgRd29TQXbkcAU8fM5XyPSxlWaBp-sjg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "الورقة1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1NA_1I2hoBjqKgRd29TQXbkcAU8fM5XyPSxlWaBp-sjg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ 'T' + $('Telegram Trigger').first().json.message.message_id }}",
+            "Date": "={{ $json.Date }}",
+            "Income": "={{ $json.Income }}",
+            "Currency": "={{ $json.Currency }}",
+            "Expense": "={{ $json.Expense }}",
+            "Category": "={{ $json.Category }}",
+            "Description": "={{ $json.Description }}",
+            "Status": "={{ $json.Status }}",
+            "Source": "={{ $json.Source }}"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Income",
+              "displayName": "Income",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Expense",
+              "displayName": "Expense",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Currency",
+              "displayName": "Currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Description",
+              "displayName": "Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        912,
+        -16
+      ],
+      "id": "f5a73dae-17ad-4048-8023-22991fe61d61",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "vaSQDgC0ycmBFw5L",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json;\n\nlet result = input.output ?? input.text;\n\nif (typeof result === \"string\") {\n\n  result = result\n    .replace(/```json/gi, \"\")\n    .replace(/```/g, \"\")\n    .trim();\n\n  result = JSON.parse(result);\n}\n\nif (!result || result.error) {\n  throw new Error(\n    result?.error || \"Invalid transaction\"\n  );\n}\n\nconst message =\n  $('Telegram Trigger').first().json.message;\n\nconst income = Number(result.Income);\nconst expense = Number(result.Expense);\n\nif (\n  !Number.isFinite(income) ||\n  !Number.isFinite(expense) ||\n  income < 0 ||\n  expense < 0 ||\n  (income > 0) === (expense > 0)\n) {\n  throw new Error(\"Invalid financial amount\");\n}\n\nif (\n  !/^[A-Z]{3}$/.test(result.Currency) ||\n  ![\"Paid\", \"Pending\"].includes(result.Status)\n) {\n  throw new Error(\"Invalid currency or status\");\n}\n\nreturn [\n  {\n    json: {\n      ID: \"T\" + message.message_id,\n      Date: result.Date,\n      Income: income,\n      Expense: expense,\n      Currency: result.Currency,\n      Category: result.Category,\n      Description: result.Description,\n      Status: result.Status,\n      Source: message.voice ? \"Voice\" : \"Text\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -16
+      ],
+      "id": "9adf7416-cd86-4eed-9419-ba4bf4f0063a",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\n// Return data in n8n format\nconst reply = message => [\n  {\n    json: {\n      message: message\n    }\n  }\n];\n\n// Extract transaction information\nconst income = Number(data.Income);\nconst expense = Number(data.Expense);\n\n// Validate transaction\nif (\n  data.error ||\n  !data.ID ||\n  !data.Currency ||\n  ![income, expense].every(\n    n => Number.isFinite(n) && n >= 0\n  ) ||\n  (income > 0) === (expense > 0) ||\n  ![\"Paid\", \"Pending\"].includes(data.Status)\n) {\n  return reply(\n    \"⚠️ تعذر تأكيد العملية. راجعي الجدول قبل إعادة إرسالها.\"\n  );\n}\n\n// Financial advice\nconst tips = {\n\n  Food:\n    \"حددي ميزانية أسبوعية للوجبات الجاهزة.\",\n\n  Transport:\n    \"حاولي جمع مشاويرك في رحلة واحدة لتوفير المال.\",\n\n  Shopping:\n    \"راجعي قائمة احتياجاتك قبل التسوق.\",\n\n  Education:\n    \"خصصي وقتا لتطبيق ما تتعلمينه حتى تستفيدي من استثمارك.\",\n\n  Health:\n    \"خصصي مبلغا شهريا للمصاريف الصحية الطارئة.\",\n\n  Bills:\n    \"راجعي فواتيرك الشهرية لتحديد فرص التوفير.\",\n\n  Groceries:\n    \"ضعي قائمة بالمشتريات قبل الذهاب إلى السوق.\",\n\n  Entertainment:\n    \"استمتعي بوقتك ضمن ميزانية ترفيه محددة.\",\n\n  Subscriptions:\n    \"راجعي اشتراكاتك وألغِي الخدمات غير المستخدمة.\",\n\n  Housing:\n    \"خصصي مبلغا احتياطيا لأعمال الصيانة.\"\n};\n\nconst pending = data.Status === \"Pending\";\n\nconst tip = pending\n  ? \"ضعي تذكيرا قبل موعد الاستحقاق.\"\n  : income > 0\n  ? \"خصصي جزءا من الدخل لهدفك القادم إن أمكن.\"\n  : tips[data.Category] ||\n    \"راجعي مجموع هذا التصنيف نهاية الأسبوع.\";\n\n// Prepare safe Telegram text\nconst escape = value => String(value ?? \"\")\n  .replace(/&/g, \"&amp;\")\n  .replace(/</g, \"&lt;\")\n  .replace(/>/g, \"&gt;\");\n\n// Prepare confirmation message\nconst message = [\n\n  \"✅ <b>تم تسجيل العملية بنجاح</b>\",\n\n  \"\",\n\n  `💳 نوع العملية: ${income > 0 ? \"دخل\" : \"مصروف\"}`,\n\n  `💰 المبلغ: ${income || expense} ${escape(data.Currency)}`,\n\n  `📂 التصنيف: ${escape(data.Category)}`,\n\n  `📝 التفاصيل: ${escape(data.Description)}`,\n\n  `📅 التاريخ: ${escape(data.Date)}`,\n\n  `📌 الحالة: ${pending ? \"معلقة\" : \"مكتملة\"}`,\n\n  \"\",\n\n  \"━━━━━━━━━━━━━━\",\n\n  \"\",\n\n  \"💡 <b>نصيحة مالية لك</b>\",\n\n  \"\",\n\n  tip,\n\n  \"\",\n\n  \"🤖 Personal Finance Assistant\"\n\n].join(\"\\n\");\n\n// Return the final result to n8n\nreturn reply(message);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1136,
+        -16
+      ],
+      "id": "4db1da9c-8974-452d-8079-a8fcc315654c",
+      "name": "Code in JavaScript2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "Transcribe a recording",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe a recording": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "f1fd1faa-43f8-4d2c-90f6-7e976e175839",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "51a2946099f7bdd6adfc2fc3d682fdb5fb77ef5da1db3b470fe540f61e124ecf"
+  },
+  "nodeGroups": [],
+  "id": "67MbYJcuIxi2wxIC",
+  "tags": []
+}
